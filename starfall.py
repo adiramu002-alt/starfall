@@ -40,6 +40,8 @@ class Player:
     def draw(self):
         pygame.draw.rect(screen, (0, 200, 255),
                          (self.x, self.y, self.width, self.height))
+    def rect(self):
+        return pygame.Rect(self.x, self.y, self.width, self.height)
 
 class Bullet:
     def __init__(self, x, y):
@@ -58,6 +60,8 @@ class Bullet:
 
     def off_screen(self):
         return self.y < 0   # True once it leaves the top
+    def rect(self):
+        return pygame.Rect(self.x, self.y, self.width, self.height)
 import random   # add this at the very top with the other imports
 
 
@@ -78,12 +82,15 @@ class Enemy:
 
     def off_screen(self):
         return self.y > HEIGHT   # went past the bottom
+    def rect(self):
+        return pygame.Rect(self.x, self.y, self.width, self.height)
 
 player = Player()
 bullets = []
 fire_cooldown = 0
 enemies = []
 spawn_timer = 0
+lives = 3
 
 running = True
 while running:
@@ -117,6 +124,22 @@ while running:
     for enemy in enemies:
         enemy.move()
     enemies = [e for e in enemies if not e.off_screen()]
+
+    # bullet-enemy collisions
+    for bullet in bullets[:]:               # [:] = loop over a copy so we can remove safely
+        for enemy in enemies[:]:
+            if bullet.rect().colliderect(enemy.rect()):
+                if bullet in bullets:
+                    bullets.remove(bullet)
+                if enemy in enemies:
+                    enemies.remove(enemy)
+                break                        # this bullet is gone, stop checking it
+
+    # player-enemy collisions
+    for enemy in enemies[:]:
+        if player.rect().colliderect(enemy.rect()):
+            enemies.remove(enemy)
+            lives = lives - 1
 
     player.draw()
     for bullet in bullets:
