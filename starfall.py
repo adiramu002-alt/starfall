@@ -58,10 +58,32 @@ class Bullet:
 
     def off_screen(self):
         return self.y < 0   # True once it leaves the top
+import random   # add this at the very top with the other imports
+
+
+class Enemy:
+    def __init__(self):
+        self.width = 40
+        self.height = 40
+        self.x = random.randint(0, WIDTH - self.width)   # random across the top
+        self.y = -self.height                             # start just above screen
+        self.speed = random.randint(2, 5)
+
+    def move(self):
+        self.y = self.y + self.speed   # fall DOWN
+
+    def draw(self):
+        pygame.draw.rect(screen, (255, 80, 80),
+                         (self.x, self.y, self.width, self.height))
+
+    def off_screen(self):
+        return self.y > HEIGHT   # went past the bottom
 
 player = Player()
 bullets = []
 fire_cooldown = 0
+enemies = []
+spawn_timer = 0
 
 running = True
 while running:
@@ -85,10 +107,22 @@ while running:
     bullets = [b for b in bullets if not b.off_screen()]   # drop off-screen ones
 
     screen.fill((10, 10, 30))         # dark space-blue background
+    # spawn enemies
+    spawn_timer = spawn_timer + 1
+    if spawn_timer >= 40:              # every 40 frames (~0.65s)
+        enemies.append(Enemy())
+        spawn_timer = 0
+
+    # update enemies
+    for enemy in enemies:
+        enemy.move()
+    enemies = [e for e in enemies if not e.off_screen()]
 
     player.draw()
     for bullet in bullets:
         bullet.draw()
+    for enemy in enemies:
+        enemy.draw()
 
     pygame.display.flip()
     clock.tick(60)
