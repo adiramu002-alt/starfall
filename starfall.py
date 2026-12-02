@@ -1,4 +1,4 @@
-import pygame
+import pygame # pyright: ignore[reportMissingImports]
 
 pygame.init()
 
@@ -87,6 +87,28 @@ class Enemy:
     def rect(self):
         return pygame.Rect(self.x, self.y, self.width, self.height)
 
+class Particle:
+    def __init__(self, x, y, color):
+        self.x = x
+        self.y = y
+        self.color = color
+        self.size = random.randint(3, 7)
+        self.vx = random.uniform(-3, 3)    # random horizontal speed
+        self.vy = random.uniform(-3, 3)    # random vertical speed
+        self.life = 30                      # frames until it disappears
+
+    def update(self):
+        self.x = self.x + self.vx
+        self.y = self.y + self.vy
+        self.life = self.life - 1
+
+    def draw(self):
+        pygame.draw.rect(screen, self.color,
+                         (int(self.x), int(self.y), self.size, self.size))
+
+    def dead(self):
+        return self.life <= 0
+
 player = Player()
 bullets = []
 fire_cooldown = 0
@@ -95,68 +117,104 @@ spawn_timer = 0
 lives = 3
 score = 0
 font = pygame.font.SysFont("consolas", 28)
+particles = []
+game_over = False
 
 running = True
 while running:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_r and game_over:
+                player = Player()
+                bullets = []
+                enemies = []
+                particles = []
+                lives = 3
+                score = 0
+                spawn_timer = 0
+                game_over = False
 
-    keys = pygame.key.get_pressed()   # which keys are held down right now
-    player.move(keys)
-    # firing
-    if fire_cooldown > 0:
-        fire_cooldown = fire_cooldown - 1
-    if keys[pygame.K_SPACE] and fire_cooldown == 0:
-        bullet_x = player.x + player.width // 2 - 3   # center of ship
-        bullets.append(Bullet(bullet_x, player.y))
-        fire_cooldown = 12                             # frames until next shot
+    if not game_over:
+        keys = pygame.key.get_pressed()
+        player.move(keys)
 
-    # update bullets
-    for bullet in bullets:
-        bullet.move()
-    bullets = [b for b in bullets if not b.off_screen()]   # drop off-screen ones
+        # firing
+        if fire_cooldown > 0:
+            fire_cooldown = fire_cooldown - 1
+        if keys[pygame.K_SPACE] and fire_cooldown == 0:
+            bullet_x = player.x + player.width // 2 - 3
+            bullets.append(Bullet(bullet_x, player.y))
+            fire_cooldown = 12
 
-    screen.fill((10, 10, 30))         # dark space-blue background
-    # spawn enemies
-    spawn_timer = spawn_timer + 1
-    if spawn_timer >= 40:              # every 40 frames (~0.65s)
-        enemies.append(Enemy())
-        spawn_timer = 0
+        # update bullets
+        for bullet in bullets:
+            bullet.move()
+        bullets = [b for b in bullets if not b.off_screen()]
 
-    # update enemies
-    for enemy in enemies:
-        enemy.move()
-    enemies = [e for e in enemies if not e.off_screen()]
+        # spawn enemies
+        spawn_timer = spawn_timer + 1
+        if spawn_timer >= 40:
+            enemies.append(Enemy())
+            spawn_timer = 0
 
-    # bullet-enemy collisions
-    for bullet in bullets[:]:               # [:] = loop over a copy so we can remove safely
+        # update enemies
+        for enemy in enemies:
+            enemy.move()
+        enemies = [e for e in enemies if not e.off_screen()]
+
+        # bullet-enemy collisions
+        for bullet in bullets[:]:
+            for enemy in enemies[:]:
+                if bullet.rect().colliderect(enemy.rect()):
+                    if bullet in bullets:
+                        bullets.remove(bullet)
+                    if enemy in enemies:
+                        enemies.remove(enemy)
+                        score = score + 10
+                        for i in range(15):
+                            particles.append(Particle(enemy.x + enemy.width // 2,
+                                                      enemy.y + enemy.height // 2,
+                                                      (255, 150, 50)))
+                    break
+
+        # player-enemy collisions
         for enemy in enemies[:]:
-            if bullet.rect().colliderect(enemy.rect()):
-                if bullet in bullets:
-                    bullets.remove(bullet)
-                if enemy in enemies:
-                    enemies.remove(enemy)
-                    score = score + 10 
-                break                        # this bullet is gone, stop checking it
+            if player.rect().colliderect(enemy.rect()):
+                enemies.remove(enemy)
+                lives = lives - 1
+                if lives <= 0:
+                    game_over = True
 
-    # player-enemy collisions
-    for enemy in enemies[:]:
-        if player.rect().colliderect(enemy.rect()):
-            enemies.remove(enemy)
-            lives = lives - 1
+        # update particles
+        for particle in particles:
+            particle.update()
+        particles = [p for p in particles if not p.dead()]
 
-    player.draw()
-    for bullet in bullets:
-        bullet.draw()
-    for enemy in enemies:
-        enemy.draw()
-        # HUD
-    score_text = font.render(f"Score: {score}", True, (255, 255, 255))
-    screen.blit(score_text, (10, 10))
+    # ---- drawing ----
+    screen.fill((10, 10, 30))
 
-    lives_text = font.render(f"Lives: {lives}", True, (255, 255, 255))
-    screen.blit(lives_text, (WIDTH - 140, 10))
+    if not game_over:
+        player.draw()
+        for bullet in bullets:
+            bullet.draw()
+        for enemy in enemies:
+            enemy.draw()
+        for particle in particles:
+            particle.draw()
+
+        score_text = font.render(f"Score: {score}", True, (255, 255, 255))
+        screen.blit(score_text, (10, 10))
+        lives_text = font.render(f"Lives: {lives}", True, (255, 255, 255))
+        screen.blit(lives_text, (WIDTH - 140, 10))
+    else:
+        over_text = font.render("GAME OVER", True, (255, 80, 80))
+        screen.blit(over_text, (WIDTH // 2 - 80, HEIGHT // 2 - 60))
+        final_text = font.render(f"Final Score: {score}", True, (255, 255, 255))
+        screen.blit(final_text, (WIDTH // 2 - 110, HEIGHT // 2 - 10))
+        restart_text = font.render("Press R to restart", True, (200, 200, 200))
+        screen.blit(restart_text, (WIDTH // 2 - 130, HEIGHT // 2 + 40))
 
     pygame.display.flip()
     clock.tick(60)
