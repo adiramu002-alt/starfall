@@ -42,6 +42,7 @@ class Player:
                          (self.x, self.y, self.width, self.height))
     def rect(self):
         return pygame.Rect(self.x, self.y, self.width, self.height)
+        
 
 class Bullet:
     def __init__(self, x, y):
@@ -62,6 +63,7 @@ class Bullet:
         return self.y < 0   # True once it leaves the top
     def rect(self):
         return pygame.Rect(self.x, self.y, self.width, self.height)
+
 import random   # add this at the very top with the other imports
 
 
@@ -91,6 +93,8 @@ fire_cooldown = 0
 enemies = []
 spawn_timer = 0
 lives = 3
+score = 0
+font = pygame.font.SysFont("consolas", 28)
 
 running = True
 while running:
@@ -133,6 +137,7 @@ while running:
                     bullets.remove(bullet)
                 if enemy in enemies:
                     enemies.remove(enemy)
+                    score = score + 10 
                 break                        # this bullet is gone, stop checking it
 
     # player-enemy collisions
@@ -146,6 +151,12 @@ while running:
         bullet.draw()
     for enemy in enemies:
         enemy.draw()
+        # HUD
+    score_text = font.render(f"Score: {score}", True, (255, 255, 255))
+    screen.blit(score_text, (10, 10))
+
+    lives_text = font.render(f"Lives: {lives}", True, (255, 255, 255))
+    screen.blit(lives_text, (WIDTH - 140, 10))
 
     pygame.display.flip()
     clock.tick(60)
