@@ -1,0 +1,96 @@
+import pygame
+
+pygame.init()
+
+WIDTH = 800
+HEIGHT = 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Starfall")
+clock = pygame.time.Clock()
+
+
+class Player:
+    def __init__(self):
+        self.width = 40
+        self.height = 40
+        self.x = WIDTH // 2 - self.width // 2   # start centered
+        self.y = HEIGHT - 80                      # near the bottom
+        self.speed = 6
+
+    def move(self, keys):
+        if keys[pygame.K_LEFT] or keys[pygame.K_a]:
+            self.x = self.x - self.speed
+        if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
+            self.x = self.x + self.speed
+        if keys[pygame.K_UP] or keys[pygame.K_w]:
+            self.y = self.y - self.speed
+        if keys[pygame.K_DOWN] or keys[pygame.K_s]:
+            self.y = self.y + self.speed
+
+        # keep the ship on screen
+        if self.x < 0:
+            self.x = 0
+        if self.x > WIDTH - self.width:
+            self.x = WIDTH - self.width
+        if self.y < 0:
+            self.y = 0
+        if self.y > HEIGHT - self.height:
+            self.y = HEIGHT - self.height
+
+    def draw(self):
+        pygame.draw.rect(screen, (0, 200, 255),
+                         (self.x, self.y, self.width, self.height))
+
+class Bullet:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+        self.width = 6
+        self.height = 14
+        self.speed = 10
+
+    def move(self):
+        self.y = self.y - self.speed   # bullets travel UP (y decreases)
+
+    def draw(self):
+        pygame.draw.rect(screen, (255, 255, 100),
+                         (self.x, self.y, self.width, self.height))
+
+    def off_screen(self):
+        return self.y < 0   # True once it leaves the top
+
+player = Player()
+bullets = []
+fire_cooldown = 0
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    keys = pygame.key.get_pressed()   # which keys are held down right now
+    player.move(keys)
+    # firing
+    if fire_cooldown > 0:
+        fire_cooldown = fire_cooldown - 1
+    if keys[pygame.K_SPACE] and fire_cooldown == 0:
+        bullet_x = player.x + player.width // 2 - 3   # center of ship
+        bullets.append(Bullet(bullet_x, player.y))
+        fire_cooldown = 12                             # frames until next shot
+
+    # update bullets
+    for bullet in bullets:
+        bullet.move()
+    bullets = [b for b in bullets if not b.off_screen()]   # drop off-screen ones
+
+    screen.fill((10, 10, 30))         # dark space-blue background
+
+    player.draw()
+    for bullet in bullets:
+        bullet.draw()
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()
