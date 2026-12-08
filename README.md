@@ -1,7 +1,7 @@
 # 🚀 Starfall
 
-**Video Demonstration:** <YOUR YOUTUBE URL HERE>
-**GitHub Repository:** <YOUR REPO URL HERE>
+**Video Demonstration:** (https://youtu.be/9SG4--oxzoA)>
+**GitHub Repository:** (https://github.com/adiramu002-alt/starfall.git)
 
 ## About
 

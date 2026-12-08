@@ -1,4 +1,5 @@
-import pygame # pyright: ignore[reportMissingImports]
+import pygame
+import random
 
 pygame.init()
 
@@ -13,8 +14,8 @@ class Player:
     def __init__(self):
         self.width = 40
         self.height = 40
-        self.x = WIDTH // 2 - self.width // 2   # start centered
-        self.y = HEIGHT - 80                      # near the bottom
+        self.x = WIDTH // 2 - self.width // 2
+        self.y = HEIGHT - 80
         self.speed = 6
 
     def move(self, keys):
@@ -27,7 +28,6 @@ class Player:
         if keys[pygame.K_DOWN] or keys[pygame.K_s]:
             self.y = self.y + self.speed
 
-        # keep the ship on screen
         if self.x < 0:
             self.x = 0
         if self.x > WIDTH - self.width:
@@ -38,11 +38,30 @@ class Player:
             self.y = HEIGHT - self.height
 
     def draw(self):
-        pygame.draw.rect(screen, (0, 200, 255),
-                         (self.x, self.y, self.width, self.height))
+        x, y, w, h = self.x, self.y, self.width, self.height
+        cx = x + w // 2
+        body = (0, 200, 255)
+        light = (150, 240, 255)
+        dark = (0, 120, 180)
+        # engine flames
+        pygame.draw.polygon(screen, (255, 160, 40),
+                            [(cx - 8, y + h), (cx - 4, y + h + 10), (cx, y + h)])
+        pygame.draw.polygon(screen, (255, 160, 40),
+                            [(cx, y + h), (cx + 4, y + h + 10), (cx + 8, y + h)])
+        # wings
+        pygame.draw.polygon(screen, dark,
+                            [(x, y + h - 6), (x + 8, y + h - 18), (x + 8, y + h)])
+        pygame.draw.polygon(screen, dark,
+                            [(x + w, y + h - 6), (x + w - 8, y + h - 18), (x + w - 8, y + h)])
+        # main hull
+        pygame.draw.polygon(screen, body,
+                            [(cx, y), (x + 8, y + h), (x + w - 8, y + h)])
+        # cockpit
+        pygame.draw.circle(screen, light, (cx, y + h // 2), 5)
+
     def rect(self):
         return pygame.Rect(self.x, self.y, self.width, self.height)
-        
+
 
 class Bullet:
     def __init__(self, x, y):
@@ -53,39 +72,56 @@ class Bullet:
         self.speed = 10
 
     def move(self):
-        self.y = self.y - self.speed   # bullets travel UP (y decreases)
+        self.y = self.y - self.speed
 
     def draw(self):
         pygame.draw.rect(screen, (255, 255, 100),
                          (self.x, self.y, self.width, self.height))
 
     def off_screen(self):
-        return self.y < 0   # True once it leaves the top
+        return self.y < 0
+
     def rect(self):
         return pygame.Rect(self.x, self.y, self.width, self.height)
-
-import random   # add this at the very top with the other imports
 
 
 class Enemy:
     def __init__(self):
         self.width = 40
         self.height = 40
-        self.x = random.randint(0, WIDTH - self.width)   # random across the top
-        self.y = -self.height                             # start just above screen
+        self.x = random.randint(0, WIDTH - self.width)
+        self.y = -self.height
         self.speed = random.randint(2, 5)
 
     def move(self):
-        self.y = self.y + self.speed   # fall DOWN
+        self.y = self.y + self.speed
 
     def draw(self):
-        pygame.draw.rect(screen, (255, 80, 80),
-                         (self.x, self.y, self.width, self.height))
+        x, y, w, h = self.x, self.y, self.width, self.height
+        cx = x + w // 2
+        body = (220, 50, 50)
+        dark = (140, 20, 20)
+        glow = (255, 200, 80)
+        # side prongs
+        pygame.draw.polygon(screen, dark,
+                            [(x, y + 6), (x + 6, y + 18), (x + 6, y + h - 6)])
+        pygame.draw.polygon(screen, dark,
+                            [(x + w, y + 6), (x + w - 6, y + 18), (x + w - 6, y + h - 6)])
+        # main hull (pointed down)
+        pygame.draw.polygon(screen, body,
+                            [(x + 6, y), (x + w - 6, y), (cx, y + h)])
+        # top ridge
+        pygame.draw.rect(screen, dark, (x + 8, y, w - 16, 6))
+        # glowing eye
+        pygame.draw.circle(screen, glow, (cx, y + h // 2 - 2), 5)
+        pygame.draw.circle(screen, (255, 255, 200), (cx, y + h // 2 - 2), 2)
 
     def off_screen(self):
-        return self.y > HEIGHT   # went past the bottom
+        return self.y > HEIGHT
+
     def rect(self):
         return pygame.Rect(self.x, self.y, self.width, self.height)
+
 
 class Particle:
     def __init__(self, x, y, color):
@@ -93,9 +129,9 @@ class Particle:
         self.y = y
         self.color = color
         self.size = random.randint(3, 7)
-        self.vx = random.uniform(-3, 3)    # random horizontal speed
-        self.vy = random.uniform(-3, 3)    # random vertical speed
-        self.life = 30                      # frames until it disappears
+        self.vx = random.uniform(-3, 3)
+        self.vy = random.uniform(-3, 3)
+        self.life = 30
 
     def update(self):
         self.x = self.x + self.vx
@@ -108,6 +144,7 @@ class Particle:
 
     def dead(self):
         return self.life <= 0
+
 
 player = Player()
 bullets = []
@@ -128,6 +165,8 @@ while running:
         if event.type == pygame.QUIT:
             running = False
         if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_SPACE and not started:
+                started = True
             if event.key == pygame.K_r and game_over:
                 player = Player()
                 bullets = []
@@ -137,12 +176,8 @@ while running:
                 score = 0
                 spawn_timer = 0
                 game_over = False
-        if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_SPACE and not started:
-                started = True
 
-
-    if not game_over:
+    if started and not game_over:
         keys = pygame.key.get_pressed()
         player.move(keys)
 
@@ -161,7 +196,7 @@ while running:
 
         # spawn enemies
         spawn_timer = spawn_timer + 1
-        spawn_rate = max(15, 40 - score // 100)   # faster as score climbs, floor of 15
+        spawn_rate = max(15, 40 - score // 100)
         if spawn_timer >= spawn_rate:
             enemies.append(Enemy())
             spawn_timer = 0
@@ -191,7 +226,7 @@ while running:
             if player.rect().colliderect(enemy.rect()):
                 enemies.remove(enemy)
                 lives = lives - 1
-                shake = 12                
+                shake = 12
                 if lives <= 0:
                     game_over = True
 
@@ -232,6 +267,7 @@ while running:
         screen.blit(final_text, (WIDTH // 2 - 110, HEIGHT // 2 - 10))
         restart_text = font.render("Press R to restart", True, (200, 200, 200))
         screen.blit(restart_text, (WIDTH // 2 - 130, HEIGHT // 2 + 40))
+
     pygame.display.flip()
     clock.tick(60)
 
